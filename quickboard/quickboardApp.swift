@@ -9,9 +9,13 @@ import SwiftUI
 
 @main
 struct quickboardApp: App {
+    @StateObject private var store = ClipboardStore()
+
     var body: some Scene {
-        WindowGroup {
+        MenuBarExtra("Clipboard", systemImage: "doc.on.clipboard") {
             ContentView()
+                .environmentObject(store)
         }
+        .menuBarExtraStyle(.window)
     }
 }
