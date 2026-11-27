@@ -15,7 +15,7 @@ final class ClipboardStore: ObservableObject {
     private let pasteboard = NSPasteboard.general
     private var lastChangeCount: Int
     private var timer: Timer?
-    private let maxItems = 100
+    private let maxItems = 500
     private let fileURL: URL
 
     init() {
