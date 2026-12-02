@@ -10,7 +10,7 @@ struct ContentView: View {
 
     private var filtered: [ClipItem] {
         query.isEmpty ? store.items
-                      : store.items.filter { $0.text.localizedCaseInsensitiveContains(query) }
+                      : store.items.filter { $0.text?.localizedCaseInsensitiveContains(query) == true }
     }
 
     var body: some View {
@@ -67,26 +67,33 @@ struct ContentView: View {
     }
 
     private func row(_ item: ClipItem) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(item.text)
-                .lineLimit(3)
-                .font(.system(size: 12))
+        let isHovered = hoveredID == item.id
+
+        return HStack(alignment: .top, spacing: 8) {
+            content(for: item)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(item.date, format: .dateTime.month().day())
-            
-            if hoveredID == item.id {
-                Button { store.delete(item) } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
+            // Fixed-width, single-line, muted date so it never wraps or shifts the row.
+            Text(dateLabel(item.date))
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: 64, alignment: .trailing)
+
+            // Always takes up space; only fades in on hover, so the row doesn't jump.
+            Button { store.delete(item) } label: {
+                Image(systemName: "xmark.circle.fill")
             }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .opacity(isHovered ? 1 : 0)
+            .allowsHitTesting(isHovered)
         }
         .padding(8)
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(hoveredID == item.id ? Color.primary.opacity(0.1) : .clear)
+                .fill(isHovered ? Color.primary.opacity(0.1) : .clear)
         )
         .contentShape(Rectangle())
         .onHover { hoveredID = $0 ? item.id : nil }
@@ -94,6 +101,40 @@ struct ContentView: View {
             store.copyBack(item)
             flashCopied()
         }
+    }
+
+    @ViewBuilder
+    private func content(for item: ClipItem) -> some View {
+        switch item.kind {
+        case .text:
+            Text(item.text ?? "")
+                .lineLimit(3)
+                .font(.system(size: 12))
+        case .image:
+            if let thumb = store.thumbnail(for: item) {
+                Image(nsImage: thumb)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 90)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            } else {
+                Label("Image unavailable", systemImage: "photo")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Today shows the time, yesterday says "Yesterday", anything older shows "Nov 29".
+    private func dateLabel(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        if calendar.isDateInYesterday(date) {
+            return "Yesterday"
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day())
     }
 
     /// Shows the "Copied" toast for 0.5 seconds. Rapid taps restart the timer.
