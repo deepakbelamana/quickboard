@@ -44,6 +44,8 @@ struct ContentView: View {
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")
+                Button("Settings") { SettingsWindowController.shared.show() }
+                    .padding(.leading, 16)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)

@@ -9,13 +9,11 @@ import SwiftUI
 
 @main
 struct quickboardApp: App {
-    @StateObject private var store = ClipboardStore()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    var body: some Scene {
-        MenuBarExtra("Clipboard", systemImage: "doc.on.clipboard") {
-            ContentView()
-                .environmentObject(store)
-        }
-        .menuBarExtraStyle(.window)
-    }
+       var body: some Scene {
+           // The menu bar item and its popup are created in AppDelegate, because SwiftUI's
+           // MenuBarExtra can't react to a right-click. SwiftUI still needs one scene.
+           Settings { EmptyView() }
+       }
 }
