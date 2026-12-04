@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PopupPanel?
     private var outsideClickMonitor: Any?
     private var lastOutsideCloseDate = Date.distantPast
+    private var hotKey: GlobalHotKey?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(
@@ -26,6 +27,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem = item
         panel = makePanel()
+
+        // Global shortcut: ⌥V opens or closes the popup from anywhere.
+        hotKey = GlobalHotKey.cmdOptionV { [weak self] in
+            self?.togglePanelFromHotKey()
+        }
+        #if DEBUG
+            if hotKey == nil {
+                print("quickboard: could not register ⌥V (is another app using it?)")
+            }
+        #endif
 
         // Close the popup when Settings opens or the app is switched away from.
         NotificationCenter.default.addObserver(
@@ -110,6 +121,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func closePanel() {
         panel?.orderOut(nil)
         stopOutsideClickMonitor()
+    }
+
+    private func togglePanelFromHotKey() {
+        guard let button = statusItem?.button else { return }
+        if panel?.isVisible == true {
+            closePanel()
+        } else {
+            showPanel(from: button)
+        }
     }
 
     // Clicks in other apps or on the desktop close the popup.
@@ -283,3 +303,4 @@ private final class TrailingIconRow: NSView {
         Task { @MainActor in action() }  // run after the menu has closed
     }
 }
+
